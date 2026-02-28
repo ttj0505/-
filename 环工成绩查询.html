@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>环工23级成绩排名查询</title>
+    <style>
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: bold;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: 0.3s;
+            width: 100%;
+        }
+        button:hover {
+            background: #5a67d8;
+        }
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 10px;
+            display: none;
+        }
+        .result h2 {
+            margin-top: 0;
+            color: #333;
+        }
+        .info {
+            margin: 15px 0;
+            font-size: 18px;
+        }
+        .info span {
+            font-weight: bold;
+            color: #667eea;
+        }
+        .gap {
+            color: #e53e3e;
+            font-weight: bold;
+        }
+        .safe {
+            color: #38a169;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎓 环工成绩排名查询</h1>
+    <p style="color: #666; margin-bottom: 30px;">请输入你的学号查询排名与差距</p >
+    
+    <div class="input-group">
+        <label for="studentId">学号 (Student ID)</label>
+        <input type="text" id="studentId" placeholder="例如: U202316111">
+    </div>
+    
+    <button onclick="queryRank()">🔍 点击查询</button>
+
+    <div id="result" class="result">
+        <h2 id="studentName">学生姓名</h2>
+        <div class="info">你的排名: <span id="rank">--</span> / 19</div>
+        <div class="info">加权成绩: <span id="score">--</span></div>
+        <div class="info">与前一名差距: <span id="gapUp" class="gap">--</span></div>
+        <div class="info">与后一名差距: <span id="gapDown" class="safe">--</span></div>
+    </div>
+</div>
+
+<script>
+    // 数据源 (基于你提供的Excel数据)
+    // 格式: [学号, 姓名, 总加权成绩]
+    const studentsData = [
+        ["U202316002", "朱文斌", 87.35],
+        ["U202315976", "田哲文", 87.07],
+        ["U202316045", "巩鑫安", 86.96],
+        ["U202315999", "韩一凡", 86.58],
+        ["U202316087", "汪彩云", 85.41],
+        ["U202316003", "胡江苹", 85.18],
+        ["U202315978", "吕世钧", 85.14],
+        ["U202315964", "黄浩鑫", 82.50],
+        ["U202315972", "杨家苏", 81.86],
+        ["U202316032", "佘明莹", 80.93],
+        ["U202316039", "陆靖予", 80.55],
+        ["U202316017", "白永康", 80.47],
+        ["U202316014", "陈凡猛", 78.31],
+        ["U202316035", "李炫熠", 78.17],
+        ["U202316033", "特·乌日虹", 77.74],
+        ["U202316036", "张薷丹", 75.97],
+        ["U202316069", "梁家定", 74.54],
+        ["U202316078", "杨占敏", 71.74],
+        ["U202316068", "丁洋潇", 69.37]
+    ];
+
+    function queryRank() {
+        // 获取输入并进行清洗：去除首尾空格，转为大写
+        const input = document.getElementById('studentId').value.trim().toUpperCase();
+        const resultDiv = document.getElementById('result');
+        
+        if (!input) {
+            alert("请输入学号！");
+            return;
+        }
+
+        // 查找学生 (这里也对数据进行了清洗匹配)
+        let foundIndex = -1;
+        for (let i = 0; i < studentsData.length; i++) {
+            const dataId = studentsData[i][0].trim().toUpperCase();
+            if (dataId === input) {
+                foundIndex = i;
+                break;
+            }
+        }
+
+        if (foundIndex === -1) {
+            alert("未找到该学号，请检查输入是否正确。\n\n提示：请确保输入的是 'U' 开头的完整学号。");
+            return;
+        }
+
+        const [id, name, score] = studentsData[foundIndex];
+        const rank = foundIndex + 1; // 排名从1开始
+
+        // 计算与前一名的差距
+        let gapToPrev = 0;
+        if (foundIndex > 0) {
+            const prevScore = studentsData[foundIndex - 1][2];
+            gapToPrev = (prevScore - score).toFixed(2);
+        }
+
+        // 计算与后一名的差距
+        let gapToNext = 0;
+        if (foundIndex < studentsData.length - 1) {
+            const nextScore = studentsData[foundIndex + 1][2];
+            gapToNext = (score - nextScore).toFixed(2);
+        }
+
+        // 更新页面显示
+        document.getElementById('studentName').textContent = `你好, ${name} 同学`;
+        document.getElementById('rank').textContent = rank;
+        document.getElementById('score').textContent = score;
+        
+        if (gapToPrev > 0) {
+            document.getElementById('gapUp').textContent = `需追赶 ${gapToPrev} 分`;
+            document.getElementById('gapUp').className = 'gap';
+        } else {
+            document.getElementById('gapUp').textContent = "你是第一名！";
+            document.getElementById('gapUp').className = 'safe';
+        }
+
+        if (gapToNext > 0) {
+            document.getElementById('gapDown').textContent = `防守优势 ${gapToNext} 分`;
+            document.getElementById('gapDown').className = 'safe';
+        } else {
+            document.getElementById('gapDown').textContent = "暂无后一名数据";
+            document.getElementById('gapDown').className = 'gap';
+        }
+
+        resultDiv.style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
